@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <title>Style</title>
+    <style>
+        body {
+            background-color: rgb(51, 62, 66);
+            margin: 0;
+            font-family: Arial, sans-serif;
+        }
+        .navbar {
+            background-color: rgb(124, 52, 213);
+            color: white;
+            padding: 10px;
+            font-size: large;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .navbar a,
+        .navbar a:visited {
+            color: white;
+            text-decoration: none;
+        }
+        .navbar a:hover {
+            text-decoration: underline;
+            color: rgb(250, 247, 229);
+        }
+        .nav-links { display: flex; gap: 8px; }
+        .logo {
+            font-size: 24px;
+            font-weight: bold;
+            font-family: Copperplate, Arial, sans-serif;
+            color: white;
+        }
+        .style-layout {
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            gap: 100px;
+            padding: 40px 60px;
+            box-sizing: border-box;
+        }
+        .clothes-list {
+            width: 600px;
+            max-width: 100%;
+            padding: 20px 35px;
+            background-color: rgb(44, 44, 44);
+            border-radius: 12px;
+            box-sizing: border-box;
+            color: white;
+        }
+        .clothes-row {
+            padding: 22px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.7);
+            font-size: 18px;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+        .clothes-row:last-child { border-bottom: none; }
+
+        .avatar-area {
+            display: flex;
+            justify-content: center;
+        }
+        .avatar-panel {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 16px;
+        }
+        #avatarCanvas {
+            image-rendering: pixelated;
+            background-color: rgb(40, 30, 54);
+            border-radius: 12px;
+            width: 400px;
+            height: 400px;
+            max-width: 100%;
+        }
+        .avatar-controls {
+            display: grid;
+            gap: 8px;
+            color: white;
+        }
+        @media (max-width: 900px) {
+            .style-layout { flex-direction: column; align-items: center; padding: 25px 15px; }
+            .clothes-list { width: 100%; }
+        }
+    </style>
+</head>
+<body>
+    <div class="navbar">
+        <div class="logo">UNCHUD</div>
+        <div class="nav-links">
+            <a href="/home">Home</a>|
+            <a href="/shop">Shop</a>|
+            <a href="/style">Style</a>
+        </div>
+    </div>
+    <div class="style-layout">
+        <div class="clothes-list" id="clothesList">
+            <div class="clothes-row">Headwear</div>
+            <div class="clothes-row">Face</div>
+            <div class="clothes-row">Body</div>
+            <div class="clothes-row">Pants</div>
+            <div class="clothes-row">Feet</div>
+        </div>
+        <div class="avatar-area">
+            <div class="avatar-panel">
+                <canvas id ="avatarCanvas" width="320" height="320"></canvas>
+                <label class="avatar-controls">Body
+                    <select id="bodySelect"></select>
+                </label>
+            </div>
+        </div>
+    </div>
+    <script src="/avatar.js"></script>
+</body>
+</html>

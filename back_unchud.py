@@ -360,6 +360,10 @@ def home():
 def shop():
     return FileResponse(BASE_DIR / "Front_end_files" / "shop.html")
 
+@app.get("/style")
+def style():
+    return FileResponse(BASE_DIR / "Front_end_files" / "style.html")
+
 @app.get("/catalog")
 def get_catalog():
     return game.catalog
