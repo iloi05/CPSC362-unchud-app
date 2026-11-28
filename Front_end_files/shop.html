@@ -97,12 +97,31 @@
             display: flex;
             justify-content: center;
         }
+        .avatar-panel {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 16px;
+        }
         #avatarCanvas {
+            image-rendering: pixelated;
             background-color: rgb(40, 30, 54);
             border-radius: 12px;
+            width: 400px;
+            height: 400px;
             max-width: 100%;
+            margin-top: 30px;
         }
-
+        .avatar-controls {
+            display: grid;
+            gap: 8px;
+            color: white;
+        }
+        .avatar-controls label {
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+        }
         @media (max-width: 900px) {
             .shop-layout { flex-direction: column; align-items: center; padding: 40px 60px 40px 250px; }
             .catalog { width: 100% }
@@ -124,7 +143,12 @@
             <div id="items"></div>
         </div>
         <div class="avatar-area">
-            <canvas id="avatarCanvas" width="500" height="500"></canvas>
+            <div class="avatar-panel">
+                <canvas id="avatarCanvas" width="320" height="320"></canvas>
+                <label class="avatar-controls">Body
+                    <select id="bodySelect"></select>
+                </label>
+            </div>
         </div>
     </div>
     <script>
@@ -183,6 +207,7 @@
         loadBalance();
         loadCatalog();
     </script>
+    <script src="/avatar.js"></script>
 </body>
     
 </html>
