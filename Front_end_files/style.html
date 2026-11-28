@@ -60,6 +60,23 @@
         }
         .clothes-row:last-child { border-bottom: none; }
 
+        .clothes-row .owned-items {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 10px;
+            letter-spacing: normal;
+        }
+        .owned-item {
+            background-color: rgb(124, 52, 213);
+            padding: 4px 10px;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+        .owned-empty {
+            font-size: 14px;
+            opacity: 0.6;
+        }
         .avatar-area {
             display: flex;
             justify-content: center;
@@ -115,6 +132,46 @@
             </div>
         </div>
     </div>
+    <script>
+        const CATEGORIES = ["headwear", "face", "body", "pants", "feet"];
+
+        async function loadInventory() {
+            const res = await fetch("/inventory");
+            const inventory = await res.json();
+            const list = document.getElementById("clothesList");
+            list.replaceChildren();
+
+            for (const category of CATEGORIES) {
+                const row = document.createElement("div");
+                row.classList.add("clothes-row");
+
+                const title = document.createElement("div");
+                title.textContent = category;
+
+                const owned = document.createElement("div");
+                owned.classList.add("owned-items");
+
+                const items = inventory.filter(i => i.item === category);
+                if (items.length === 0) {
+                    const none = document.createElement("span");
+                    none.classList.add("owned-empty");
+                    none.textContent = "None yet";
+                    owned.appendChild(none);
+                } else {
+                    for (const i of items) {
+                        const tag = document.createElement("span");
+                        tag.classList.add("owned-item");
+                        tag.textContent = i.rank;
+                        owned.appendChild(tag);
+                    }
+                }
+                row.appendChild(title);
+                row.appendChild(owned);
+                list.appendChild(row);
+            }
+        }
+        loadInventory();
+    </script>
     <script src="/avatar.js"></script>
 </body>
 </html>

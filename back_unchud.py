@@ -53,6 +53,7 @@ class Assignment:
     def __init__(self):
         self.assignment = {}
         self.choin = 0
+        self.inventory = []
         self.load_data()    #auto loads saved assignment data whenever Assignment object created
 
 
@@ -61,7 +62,8 @@ class Assignment:
     def save_data(self):
         data = {
             "assignments": self.assignment,
-            "choin": self.choin
+            "choin": self.choin,
+            "inventory": self.inventory
         }
 
         with open(DATA_FILE, "w", encoding="utf-8") as file:
@@ -78,6 +80,7 @@ class Assignment:
 
             self.assignment = data.get("assignments", {})
             self.choin = data.get("choin", 0)
+            self.inventory = data.get("inventory", [])
 
         except (OSError, json.JSONDecodeError) as error:
             print(f"Error loading data: {error}")
@@ -301,7 +304,7 @@ class Game(Assignment):
         price = self.catalog[item][rank]
         if self.tracker.choin >= price:
             self.tracker.choin = round(self.tracker.choin - price, 2)
-            self.p_inventory.append((item, rank))
+            self.tracker.inventory.append({"item": item, "rank": rank})
             self.tracker.save_data()
             return {"success": True, "message": f"Yippeeee :D! You purchased an {rank} {item} for your avatar!"}
         return {"success": False, "message": "Sorry... :( you don't have enough choins. Complete more assignments to buy items."}
@@ -375,5 +378,9 @@ def get_choin():
 @app.get("/front-unchud.js")
 def front_js():
     return FileResponse(BASE_DIR / "Front_end_files" / "front-unchud.js")
+
+@app.get("/inventory")
+def get_inventory():
+    return tracker.inventory
 
 app.mount("/", StaticFiles(directory=BASE_DIR / "Front_end_files"), name="frontend")
