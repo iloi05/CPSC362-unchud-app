@@ -97,7 +97,7 @@
             text-align: center;
             font-size: 12px;
         }
-        .item-card img {
+        .item-card canvas {
             width: 52px;
             height: 52px;
             image-rendering: pixelated;
@@ -236,6 +236,11 @@
         const buyBtn = document.getElementById("buyBtn");
         const outfitCanvas = document.getElementById("outfitCanvas");
 
+        const FRAME = 64;
+        const FRAME_COL = 0;
+        const FRAME_ROW = 0;
+        const SHEET_MIN = 512;
+
         const SLOT_ORDER = ["headwear", "body", "pants", "feet"];
         const LAYER_ORDER = ["undies", "pants", "body", "feet", "headwear"];
 
@@ -244,7 +249,7 @@
         let balance = 0;
         let selected = null;
         let worn = { undies: "undies"};
-        const spriteUrl = id => `/sprites/${id}.png`;
+        const spriteUrl = id => `/assets/${id}.png`;
         const prettyName = id => id.replace(/_/g, " ");
 
         function setBalance(n) {
@@ -270,6 +275,15 @@
             }
             return imgCache[src];
         }
+
+        function drawSprite(ctx, img, w, h) {
+            ctx.imageSmoothingEnabled = false;
+            if (img.width >= SHEET_MIN) {
+                ctx.drawImage(img, FRAME_COL * FRAME, FRAME_ROW * FRAME, FRAME, FRAME, 0, 0, w, h);
+            } else {
+                ctx.drawImage(img, 0, 0, w, h);
+            }
+        }
         let drawToken = 0;
         async function drawOutfit() {
             const token = ++drawToken;
@@ -284,7 +298,7 @@
             ctx.imageSmoothingEnabled = false;
             ctx.clearRect(0, 0, outfitCanvas.width, outfitCanvas.height);
             imgs.forEach(img => {
-                if (img) ctx.drawImage(img, 0, 0, outfitCanvas.width, outfitCanvas.height);
+                if (img) drawSprite(ctx, img, outfitCanvas.width, outfitCanvas.height);
             });
         }
 
@@ -323,14 +337,19 @@
                     if (owned.has(id)) card.classList.add("owned");
                     if (selected && selected.id === id) card.classList.add("selected");
 
-                    const img = document.createElement("img");
-                    img.src = spriteUrl(id);
-                    img.alt = prettyName(id);
+                    const thumb = document.createElement("canvas");
+                    thumb.width = 64;
+                    thumb.height = 64;
+                    thumb.title = prettyName(id);
+                    loadImg(spriteUrl(id)).then(img => {
+                        if (img) drawSprite(thumb.getContext("2d"), img, 64, 64);
+                    });
 
                     const label = document.createElement("div");
                     label.textContent = `${info.rank} (${info.price})`;
 
-                    card.append(img, label);
+                    card.append(thumb, label);
+
                     card.addEventListener("click", () => selectItem(id, info));
                     cards.appendChild(card);
                 }
