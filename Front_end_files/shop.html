@@ -64,7 +64,7 @@
             color: white;
         }
         
-        .shop-header { color: white; margin: 10 0 4px; }
+        .shop-header { color: white; margin: 10px 0 4px; }
         #shopMessage { color: white; min-height: 18px; margin: 0 0 14px; font-size: 14px; }
         
         .catalog-row {
@@ -80,18 +80,73 @@
             letter-spacing: 2px;
             text-transform: uppercase;
         }
-        .rank-buttons { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
-        .rank-buttons button {
-            background-color: rgb(124, 52, 213);
-            color: white;
-            border: none;
-            padding: 10px 16px;
-            border-radius: 5px;
-            font-size: 15px;
-            cursor: pointer;
+        .item-cards {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            justify-content: flex-end;
         }
-        .rank-buttons button:hover { background-color: rgb(101, 35, 180); }
-
+        .item-card {
+            position: relative;
+            width: 76px;
+            padding: 6px;
+            background: rgb(40, 30, 54);
+            border: 2px solid transparent;
+            border-radius: 8px;
+            cursor: pointer;
+            text-align: center;
+            font-size: 12px;
+        }
+        .item-card img {
+            width: 52px;
+            height: 52px;
+            image-rendering: pixelated;
+            display: block;
+            margin: 0 auto 4px;
+        }
+        .item-card:hover {
+            border-color: rgb(124, 52, 213);
+        }
+        .item-card.selected {
+            border-color: rgb(195, 159, 240);
+            background: rgb(70, 45, 105);
+        }
+        .item-card.owned {
+            opacity: 0.6;
+            cursor: default;
+        }
+        .item-card.owned:hover {
+            border-color: transparent;
+        }
+        .item-card.owned::after {
+            content: "Owned";
+            position: absolute;
+            top: 2px;
+            right: 4px;
+            font-size: 10px;
+            color: rgb(150, 230, 160);
+        }
+        .avatar-stage {
+            position: relative;
+            width: 400px;
+            height: 400px;
+            max-width: 100%;
+            margin-top: 30px;
+        }
+        .avatar-stage canvas {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            image-rendering: pixelated;
+            border-radius: 12px;
+        }
+        #avatarCanvas {
+            background-color: rgb(40, 30, 54);
+        }
+        #outfitCanvas {
+            pointer-events: none;
+        }
         .avatar-area {
             flex: 1;
             display: flex;
@@ -103,15 +158,6 @@
             align-items: center;
             gap: 16px;
         }
-        #avatarCanvas {
-            image-rendering: pixelated;
-            background-color: rgb(40, 30, 54);
-            border-radius: 12px;
-            width: 400px;
-            height: 400px;
-            max-width: 100%;
-            margin-top: 30px;
-        }
         .avatar-controls {
             display: grid;
             gap: 8px;
@@ -121,6 +167,27 @@
             display: flex;
             justify-content: space-between;
             gap: 10px;
+        }
+        .buy-bar {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: white;
+        }
+        .buy-bar button {
+            background: rgb(124, 52, 213);
+            color: white;
+            border: none;
+            padding: 8px 14px;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+        .buy-bar button.secondary {
+            background: rgb(200, 200, 200);
+            color: rgb(40, 30, 54);
+        }
+        .buy-bar button:disabled {
+            opacity: 0.5; cursor: not-allowed;
         }
         @media (max-width: 900px) {
             .shop-layout { flex-direction: column; align-items: center; padding: 40px 60px 40px 250px; }
@@ -145,7 +212,15 @@
         </div>
         <div class="avatar-area">
             <div class="avatar-panel">
-                <canvas id="avatarCanvas" width="320" height="320"></canvas>
+                <div class="avatar-stage">
+                    <canvas id="avatarCanvas" width="320" height="320"></canvas>
+                    <canvas id="outfitCanvas" width="320" height="320"></canvas>
+                </div>
+                <div id="buyBar" class="buy-bar" hidden>
+                    <span id="buyText"></span>
+                    <button id="buyBtn" type="button">Buy</button>
+                    <button id="cancelBtn" type="button" class="secondary">Cancel</button>
+                </div>
                 <label class="avatar-controls">Body
                     <select id="bodySelect"></select>
                 </label>
@@ -156,57 +231,164 @@
         const itemsDiv = document.getElementById("items");
         const balanceEl = document.getElementById("balance");
         const messageEl = document.getElementById("shopMessage");
+        const buyBar = document.getElementById("buyBar");
+        const buyText = document.getElementById("buyText");
+        const buyBtn = document.getElementById("buyBtn");
+        const outfitCanvas = document.getElementById("outfitCanvas");
+
+        const SLOT_ORDER = ["headwear", "body", "pants", "feet"];
+        const LAYER_ORDER = ["undies", "pants", "body", "feet", "headwear"];
+
+        let catalog = {};
+        let owned = new Set();
+        let balance = 0;
+        let selected = null;
+        let worn = { undies: "undies"};
+        const spriteUrl = id => `/sprites/${id}.png`;
+        const prettyName = id => id.replace(/_/g, " ");
+
+        function setBalance(n) {
+            balance = n;
+            balanceEl.textContent = n.toFixed(2);
+            if (selected) buyBtn.disabled = balance < selected.price;
+        }
 
         async function loadBalance() {
             const res = await fetch("/choin");
             const data = await res.json();
-            balanceEl.textContent = data.choin.toFixed(2);
+            setBalance(data.choin);
+        }
+        const imgCache = {};
+        function loadImg(src) {
+            if (!imgCache[src]) {
+                imgCache[src] = new Promise(resolve => {
+                    const img = new Image();
+                    img.onload = () => resolve(img);
+                    img.onerror = () => resolve(null);
+                    img.src = src;
+                });
+            }
+            return imgCache[src];
+        }
+        let drawToken = 0;
+        async function drawOutfit() {
+            const token = ++drawToken;
+            const ctx = outfitCanvas.getContext("2d");
+
+            const ids = LAYER_ORDER.map(slot =>
+                (selected && selected.slot === slot) ? selected.id : worn[slot]
+            );
+            const imgs = await Promise.all(ids.map(id => (id ? loadImg(spriteUrl(id)) : null)));
+            if (token !== drawToken) return;
+
+            ctx.imageSmoothingEnabled = false;
+            ctx.clearRect(0, 0, outfitCanvas.width, outfitCanvas.height);
+            imgs.forEach(img => {
+                if (img) ctx.drawImage(img, 0, 0, outfitCanvas.width, outfitCanvas.height);
+            });
         }
 
-        async function loadCatalog() {
-            const res = await fetch("/catalog");
-            const catalog = await res.json();
+        async function loadShop() {
+            const [cat, inv] = await Promise.all([
+                fetch("/catalog").then(r => r.json()),
+                fetch("/inventory").then(r => r.json())
+            ]);
+            catalog = cat;
+            owned = new Set(inv);
+            owned.forEach(id => { if (catalog[id]) worn[catalog[id].slot] = id; });
+            renderShop();
+            drawOutfit();
+        }
+        function renderShop() {
             itemsDiv.replaceChildren();
 
-            for (const [item, ranks] of Object.entries(catalog)) {
+            for (const slot of SLOT_ORDER) {
+                const entries = Object.entries(catalog).filter(([, info]) =>info.slot === slot);
+                if (!entries.length) continue;
+
                 const row = document.createElement("div");
                 row.classList.add("catalog-row");
 
                 const name = document.createElement("span");
                 name.classList.add("item-name");
-                name.textContent = item;
+                name.textContent = slot;
 
-                const buttons = document.createElement("div");
-                buttons.classList.add("rank-buttons");
-                for (const [rank, price] of Object.entries(ranks)) {
-                    const btn = document.createElement("button");
-                    btn.textContent = `${rank} (${price})`;
-                    btn.addEventListener("click", () => buy(item, rank));
-                    buttons.appendChild(btn);
+                const cards = document.createElement("div");
+                cards.classList.add("item-cards");
+
+                for (const [id, info] of entries) {
+                    const card = document.createElement("div");
+                    card.classList.add("item-card");
+                    card.title = prettyName(id);
+                    if (owned.has(id)) card.classList.add("owned");
+                    if (selected && selected.id === id) card.classList.add("selected");
+
+                    const img = document.createElement("img");
+                    img.src = spriteUrl(id);
+                    img.alt = prettyName(id);
+
+                    const label = document.createElement("div");
+                    label.textContent = `${info.rank} (${info.price})`;
+
+                    card.append(img, label);
+                    card.addEventListener("click", () => selectItem(id, info));
+                    cards.appendChild(card);
                 }
 
-                row.appendChild(name);
-                row.appendChild(buttons);
+                row.append(name, cards);
                 itemsDiv.appendChild(row);
             }
         }
-        async function buy(item, rank) {
+        function selectItem(id, info) {
+            if (owned.has(id)) return;
+            if (selected && selected.id === id) return cancelPreview();
+
+            selected = { id, slot: info.slot, price: info.price };
+            buyText.textContent = `${prettyName(id)}: ${info.price} choins`;
+            buyBtn.disabled = balance < info.price;
+            buyBar.hidden = false;
+            messageEl.textContent = "";
+            renderShop();
+            drawOutfit();
+        }
+        function cancelPreview() {
+            selected = null;
+            buyBar.hidden = true;
+            renderShop();
+            drawOutfit();
+        }
+        async function buy() {
+            if (!selected) return;
+            const { id, slot } = selected;
             try {
                 const res = await fetch("/buy", {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ item, rank })
+                    body: JSON.stringify({ item: id })
                 });
                 if (!res.ok) throw new Error(res.status);
                 const result = await res.json();
                 messageEl.textContent = result.message;
-                await loadBalance();
+                if (typeof result.choin === "number") setBalance(result.choin);
+
+                if (result.success) {
+                    owned.add(id);
+                    worn[slot] = id;
+                    selected = null;
+                    buyBar.hidden = true;
+                    renderShop();
+                    drawOutfit();
+                }
             } catch (e) {
                 messageEl.textContent = "Server error buying item.";
             }
         }
+
+        document.getElementById("cancelBtn").addEventListener("click", cancelPreview);
+        buyBtn.addEventListener("click", buy);
+
         loadBalance();
-        loadCatalog();
+        loadShop();
     </script>
     <script src="/avatar.js"></script>
 </body>

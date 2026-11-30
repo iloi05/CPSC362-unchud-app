@@ -45,7 +45,6 @@ class NotificationData(BaseModel):
 
 class GameData(BaseModel):
     item: str
-    rank: str
 
 
 class Assignment:
@@ -80,7 +79,7 @@ class Assignment:
 
             self.assignment = data.get("assignments", {})
             self.choin = data.get("choin", 0)
-            self.inventory = data.get("inventory", [])
+            self.inventory = [i for i in data.get("inventory", []) if isinstance(i, str)]
 
         except (OSError, json.JSONDecodeError) as error:
             print(f"Error loading data: {error}")
@@ -263,51 +262,46 @@ class Game(Assignment):
     def __init__(self, tracker):
         super().__init__()
         self.tracker = tracker
+        PRICES = {
+            "headwear": {"SR": 150, "R": 100, "N": 50},
+            "body": {"SR": 290, "R": 150, "N": 100},
+            "pants": {"SR": 250, "R": 150, "N": 90},
+            "feet": {"SR": 200, "R": 150, "N": 100},
+        }
+        ITEMS = {
+            "hat": ("headwear", "SR"),
+            "hair_long": ("headwear", "R"),
+            "hair_short": ("headwear", "N"),
+            "smiley_fry_1": ("body", "SR"),
+            "shirt": ("body", "R"),
+            "tank_top": ("body", "N"),
+            "ketchup_pants": ("pants", "SR"),
+            "pants": ("pants", "R"),
+            "jeans": ("pants", "N"),
+            "wizard_shoes": ("feet", "SR"),
+            "shoes": ("feet", "R"),
+            "slippers": ("feet", "N"),
+        }
         self.catalog = {
-            "headwear" : {
-                "SR" : 190,
-                "R" : 170,
-                "N" : 150,
-                },
-           
-            "face" : {
-                "SR": 180,
-                "R" : 160,
-                "N" : 140
-            },
-            
-            "body" : {
-                "SR" : 200,
-                "R" : 180,
-                "N" : 160
-            },
-            
-            "pants" : {
-                "SR" : 200,
-                "R" : 180,
-                "N" : 160
-            },
-           
-            "feet" : {
-                "SR" : 160,
-                "R" : 140,
-                "N" : 120
-            }
+            item_id: {"slot": slot, "rank": rank, "price": PRICES[slot][rank]}
+            for item_id, (slot, rank) in ITEMS.items()
         }
         self.p_inventory = []
 
-    def buy(self, item, rank):
+    def buy(self, item):
         item = item.lower()
-        rank = rank.upper()
-        if item not in self.catalog or rank not in self.catalog[item]:
+        if item not in self.catalog:
             return {"success": False, "message": "That item doesn't exist."}
-        price = self.catalog[item][rank]
+        if item in self.tracker.inventory:
+            return {"success": False, "message": "You already own that item!"}
+        price = self.catalog[item]["price"]
         if self.tracker.choin >= price:
             self.tracker.choin = round(self.tracker.choin - price, 2)
-            self.tracker.inventory.append({"item": item, "rank": rank})
+            self.tracker.inventory.append(item)
             self.tracker.save_data()
-            return {"success": True, "message": f"Yippeeee :D! You purchased an {rank} {item} for your avatar!"}
+            return {"success": True, "message": f"Yippeeee :D! You purchased {item.replace('_', ' ')} for your avatar!"}
         return {"success": False, "message": "Sorry... :( you don't have enough choins. Complete more assignments to buy items."}
+        
 
 
 
@@ -344,6 +338,7 @@ def add_assignment(data: AssignmentData):
 @app.post("/mark_assignment")
 def mark_assignment(data: AssignmentData):
     result = tracker.mark_assignment(data.due_date, data.due_time, data.class_name, data.assignment_name)
+    result["choin"] = tracker.choin
     return result
 
 @app.get("/assignments")
@@ -352,7 +347,8 @@ def get_assignments():
 
 @app.post("/buy")
 def buy(data: GameData):
-    result = game.buy(data.item, data.rank)
+    result = game.buy(data.item)
+    result["choin"] = tracker.choin
     return result
 
 @app.get("/home")
