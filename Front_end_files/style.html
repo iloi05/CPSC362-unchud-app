@@ -77,6 +77,7 @@
             font-size: 12px;
             letter-spacing: normal;
             text-transform: none;
+            cursor: pointer;
         }
         .owned-card canvas {
             width: 52px;
@@ -84,6 +85,13 @@
             image-rendering: pixelated;
             display: block;
             margin: 0 auto 4px;
+        }
+        .owned-card:hover {
+            border-color: rgb(124, 52, 213);
+        }
+        .owned-card.equipped {
+            border-color: rgb(195, 159, 240);
+            background: rgb(70, 45, 105);
         }
         .owned-empty {
             font-size: 14px;
@@ -216,6 +224,20 @@
                     const label = document.createElement("div");
                     label.textContent = `${prettyName(id)} (${catalog[id].rank})`;
 
+                    if (getEquipped()[category] === id) card.classList.add("equipped");
+
+                    card.addEventListener("click", () => {
+                        const eq = getEquipped();
+                        if (eq[category] === id) delete eq[category];
+                        else eq[category] = id;
+                        setEquipped(eq);
+                        
+                        owned.querySelectorAll(".owned-card").forEach(c =>
+                            c.classList.toggle("equipped", c === card && eq[category] === id)
+                        );
+                        drawAvatar();
+                    });
+
                     card.append(thumb, label);
                     owned.appendChild(card);
                 }
@@ -225,7 +247,7 @@
             list.appendChild(row);
            }
         }
-        loadInventory();
+        window.addEventListener("load", loadInventory);
     </script>
     <script src="/avatar.js"></script>
 </body>

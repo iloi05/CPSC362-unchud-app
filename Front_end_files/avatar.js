@@ -40,6 +40,16 @@ function loadImage(path) {
 const canvas = document.getElementById("avatarCanvas");
 const ctx = canvas.getContext("2d");
 ctx.imageSmoothingEnabled = false;
+
+const CLOTHING_ORDER =  ["pants", "body", "feet", "headwear"];
+
+function getEquipped() {
+    try { return JSON.parse(localStorage.getItem("equipped")) || {}; }
+    catch(e) { return {}; }
+}
+function setEquipped(obj) {
+    try { localStorage.setItem("equipped", JSON.stringify(obj)); } catch (e) {}
+}
 /*  redrawing character from scratch:
 - gathers files
 - waits for files to load
@@ -47,11 +57,17 @@ ctx.imageSmoothingEnabled = false;
 - stacks layers
 */
 async function drawAvatar() {
-    const paths = [BODIES[selectedBody], ...FIXED_LAYERS];
-    const layers = await Promise.all(paths.map(loadImage));
+    const equipped = getEquipped();
+    const clothing = window.SHOW_EQUIPPED === false
+        ? []
+        : CLOTHING_ORDER.map(slot => equipped[slot]).filter(Boolean).map(id => id + ".png");
+
+    const paths = [BODIES[selectedBody], ...FIXED_LAYERS, ...clothing];
+    const layers = await Promise.all(paths.map(p => loadImage(p).catch(() => null)));
+
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     for (const img of layers) {
-        ctx.drawImage(img, 0, 0, SIZE, SIZE, 0, 0, SIZE * SCALE, SIZE * SCALE);
+        if (img) ctx.drawImage(img, 0, 0, SIZE, SIZE, 0, 0, SIZE * SCALE, SIZE * SCALE);
     }
 }
 // filling dropdown menu for body options
