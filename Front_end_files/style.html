@@ -67,11 +67,23 @@
             margin-top: 10px;
             letter-spacing: normal;
         }
-        .owned-item {
-            background-color: rgb(124, 52, 213);
-            padding: 4px 10px;
-            border-radius: 5px;
-            font-size: 14px;
+        .owned-card {
+            width: 76px;
+            padding: 6px;
+            background: rgb(40, 30, 54);
+            border: 2px solid transparent;
+            border-radius: 8px;
+            text-align: center;
+            font-size: 12px;
+            letter-spacing: normal;
+            text-transform: none;
+        }
+        .owned-card canvas {
+            width: 52px;
+            height: 52px;
+            image-rendering: pixelated;
+            display: block;
+            margin: 0 auto 4px;
         }
         .owned-empty {
             font-size: 14px;
@@ -134,41 +146,84 @@
     </div>
     <script>
         const CATEGORIES = ["headwear", "face", "body", "pants", "feet"];
+        const prettyName = id => id.replace(/_/g, " ");
+
+        const FRAME = 64;
+        const FRAME_COL = 0;
+        const FRAME_ROW = 0;
+        const SHEET_MIN = 512;
+        const spriteUrl = id => `/assets/${id}.png`;
+
+        const imgCache = {};
+        function loadImg(src) {
+            if (!imgCache[src]) {
+                imgCache[src] = new Promise(resolve => {
+                    const img = new Image();
+                    img.onload = () => resolve(img);
+                    img.onerror = () => resolve(null);
+                    img.src = src;
+                });
+            }
+            return imgCache[src];
+        }
+
+        function drawSprite(ctx, img, w, h) {
+            ctx.imageSmoothingEnabled = false;
+            if (img.width >= SHEET_MIN) {
+                ctx.drawImage(img, FRAME_COL * FRAME, FRAME_ROW * FRAME, FRAME, FRAME, 0, 0, w, h);
+            } else {
+                ctx.drawImage(img, 0, 0, w, h);
+            }
+        }
 
         async function loadInventory() {
-            const res = await fetch("/inventory");
-            const inventory = await res.json();
-            const list = document.getElementById("clothesList");
-            list.replaceChildren();
+           const [inventory, catalog] = await Promise.all([
+            fetch("/inventory").then(r => r.json()),
+            fetch("/catalog").then(r => r.json())
+           ]);
+           const list = document.getElementById("clothesList");
+           list.replaceChildren();
 
-            for (const category of CATEGORIES) {
-                const row = document.createElement("div");
-                row.classList.add("clothes-row");
+           for (const category of CATEGORIES) {
+            const row = document.createElement("div");
+            row.classList.add("clothes-row");
 
-                const title = document.createElement("div");
-                title.textContent = category;
+            const title = document.createElement("div");
+            title.textContent = category;
 
-                const owned = document.createElement("div");
-                owned.classList.add("owned-items");
+            const owned = document.createElement("div");
+            owned.classList.add("owned-items");
 
-                const items = inventory.filter(i => i.item === category);
-                if (items.length === 0) {
-                    const none = document.createElement("span");
-                    none.classList.add("owned-empty");
-                    none.textContent = "None yet";
-                    owned.appendChild(none);
-                } else {
-                    for (const i of items) {
-                        const tag = document.createElement("span");
-                        tag.classList.add("owned-item");
-                        tag.textContent = i.rank;
-                        owned.appendChild(tag);
-                    }
+            const items = inventory.filter(id => catalog[id] && catalog[id].slot === category);
+            if (items.length === 0) {
+                const none = document.createElement("span");
+                none.classList.add("owned-empty");
+                none.textContent = "None yet";
+                owned.appendChild(none);
+            } else {
+                for (const id of items) {
+                    const card = document.createElement("div");
+                    card.classList.add("owned-card");
+                    card.title = prettyName(id);
+
+                    const thumb = document.createElement("canvas");
+                    thumb.width = 64;
+                    thumb.height = 64;
+                    loadImg(spriteUrl(id)).then(img => {
+                        if (img) drawSprite(thumb.getContext("2d"), img, 64, 64);
+                    });
+
+                    const label = document.createElement("div");
+                    label.textContent = `${prettyName(id)} (${catalog[id].rank})`;
+
+                    card.append(thumb, label);
+                    owned.appendChild(card);
                 }
-                row.appendChild(title);
-                row.appendChild(owned);
-                list.appendChild(row);
             }
+            row.appendChild(title);
+            row.appendChild(owned);
+            list.appendChild(row);
+           }
         }
         loadInventory();
     </script>
