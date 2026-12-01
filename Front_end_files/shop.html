@@ -228,6 +228,7 @@
         </div>
     </div>
     <script>
+        window.SHOW_EQUIPPED = false;
         const itemsDiv = document.getElementById("items");
         const balanceEl = document.getElementById("balance");
         const messageEl = document.getElementById("shopMessage");
@@ -309,7 +310,6 @@
             ]);
             catalog = cat;
             owned = new Set(inv);
-            owned.forEach(id => { if (catalog[id]) worn[catalog[id].slot] = id; });
             renderShop();
             drawOutfit();
         }
@@ -392,7 +392,6 @@
 
                 if (result.success) {
                     owned.add(id);
-                    worn[slot] = id;
                     selected = null;
                     buyBar.hidden = true;
                     renderShop();
