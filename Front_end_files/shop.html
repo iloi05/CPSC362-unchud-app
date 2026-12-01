@@ -256,6 +256,7 @@
         function setBalance(n) {
             balance = n;
             balanceEl.textContent = n.toFixed(2);
+            if (window.setCoinCounter) setCoinCounter(n);
             if (selected) buyBtn.disabled = balance < selected.price;
         }
 
@@ -409,6 +410,7 @@
         loadShop();
     </script>
     <script src="/avatar.js"></script>
+    <script src="/coin-counter.js"></script>
 </body>
     
 </html>
