@@ -272,7 +272,7 @@ class Game(Assignment):
             "hat": ("headwear", "SR"),
             "hair_long": ("headwear", "R"),
             "hair_short": ("headwear", "N"),
-            "smiley_fry_1": ("body", "SR"),
+            "smiley_fry": ("body", "SR"),
             "shirt": ("body", "R"),
             "tank_top": ("body", "N"),
             "ketchup_pants": ("pants", "SR"),
@@ -280,7 +280,7 @@ class Game(Assignment):
             "jeans": ("pants", "N"),
             "wizard_shoes": ("feet", "SR"),
             "shoes": ("feet", "R"),
-            "slippers": ("feet", "N"),
+            "bunny_slippers": ("feet", "N"),
         }
         self.catalog = {
             item_id: {"slot": slot, "rank": rank, "price": PRICES[slot][rank]}
