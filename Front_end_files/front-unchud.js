@@ -192,6 +192,7 @@
                 if (!response.ok) throw new Error(`HTTP ${response.status}`);
 
                 const result = await response.json();
+                window.refreshCoinCounter?.();
                 await loadAssignments();
                 setStatus(result.message, result.success);
             } catch (error) {

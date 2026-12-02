@@ -52,8 +52,11 @@
         valueEl.textContent = format(n);
     };
 
-    fetch("/choin")
-        .then(r => r.json())
-        .then(data => window.setCoinCounter(data.choin))
-        .catch(() => {});
+    window.refreshCoinCounter = function () {
+        return fetch("/choin", { cache: "no-store" })
+            .then(r => r.json())
+            .then(data => window.setCoinCounter(data.choin))
+            .catch((() => {}));
+    };
+    window.refreshCoinCounter();
 }) ();
